@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Skimore (DEV)",
+        "description": "Choose the destinations to follow.",
+        "data": {
+          "destinations": "Destinations"
+        }
+      }
+    },
+    "error": {
+      "none_selected": "Choose at least one destination."
+    },
+    "abort": {
+      "single_instance_allowed": "Already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Skimore (DEV)",
+        "description": "Choose the destinations to follow.",
+        "data": {
+          "destinations": "Destinations"
+        }
+      }
+    },
+    "error": {
+      "none_selected": "Choose at least one destination."
+    }
+  }
+}
