@@ -91,11 +91,11 @@ class SkimoreEntity(CoordinatorEntity[SkimoreCoordinator], SensorEntity):
         self.entity_description = description
         self._slug = slug
         self._attr_unique_id = f"{DOMAIN}_{slug}_{description.key}"
-        # Explicit ids keep the DEV entities apart from a later release.
+        # Explicit ids, so dashboards can rely on them.
         self.entity_id = f"sensor.{DOMAIN}_{slug}_{description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, slug)},
-            name=f"{DESTINATIONS[slug]} (DEV)",
+            name=DESTINATIONS[slug],
             manufacturer="Skimore (unofficial)",
             entry_type=DeviceEntryType.SERVICE,
             configuration_url=(

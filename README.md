@@ -1,25 +1,43 @@
-# Skimore for Home Assistant (DEV)
+# Skimore
 
-Unofficial. Reads Skimore's public pages for eight Skimore ski destinations and the partner resort Strandafjellet (via Fnugg): status, opening hours, lifts, slopes,
-piste maps, webcams, weather, messages and guest pass prices. Buying a pass opens Skimore's own shop.
+**Opening hours, lifts, slopes and piste maps for Skimore's ski resorts in Home Assistant.**
 
-Install with HACS: add `https://github.com/PrimaryInc/ha-skimore` as a custom repository (type Integration),
-download it, restart Home Assistant,
-add the **Skimore (DEV)** integration, then use the card `custom:skimore-card-dev`.
+A Home Assistant integration with its own card, reading [skimore.no](https://www.skimore.no) and, for
+Strandafjellet, [Fnugg](https://fnugg.no). Unofficial and not affiliated with Skimore.
 
-Tests: `python3 -m pytest -q tests` (needs beautifulsoup4).
+- 🎿 Eight Skimore resorts and the partner resort Strandafjellet
+- 🚡 Which lifts and slopes are open
+- 🗺️ Piste maps, webcams and live video in a popup
+- 🕒 Opening hours, with holiday hours from each resort's own notices
+- ⚠️ "Check opening hours" when a notice disagrees with the calendar
+- 🔔 A notification when a resort changes its calendar
+- 🎟️ Prices, and a button to Skimore's own shop
+- 🇬🇧 🇳🇴 English and Norwegian
 
-## Keeping opening hours right during the season
+**[Read the user guide →](docs/GUIDE.md)**
 
-Checked every hour, for the Skimore destinations:
+*På norsk: Åpningstider, heiser, løyper og løypekart for Skimores skianlegg.*
 
-- **Dated holiday lists** in a resort's news (any month) replace the calendar's hours.
-- **Notices** in news and messages that mention other hours or a closure show
-  "Check opening hours" on the card. Also listed in the status sensor's `check_hours`.
-- **Calendar changes** to an upcoming date raise a Home Assistant notification and the
-  event `skimore_dev_hours_changed`. This one covers Strandafjellet too.
+## Install
 
-The text reading is a best guess: it can miss a notice or flag one needlessly, and it
-cannot see Facebook posts or signs.
+1. In Home Assistant open **Settings → Marketplace** (HACS before 2026.11), choose **Custom repositories**,
+   and add `https://github.com/PrimaryInc/ha-skimore` with type **Integration**.
+2. Download **Skimore** and restart Home Assistant.
+3. Add **Skimore** under **Settings → Devices & services** and pick your resorts.
 
-Not affiliated with Skimore. Test fixtures are excerpts of public pages, kept for testing the readers.
+Then add the card to a dashboard. It is registered by the integration, so no dashboard resource is needed.
+
+```yaml
+type: custom:skimore-card
+# default_destination: oslo
+# language: en   # or nb
+```
+
+## Development
+
+```bash
+python -m pytest tests          # needs beautifulsoup4
+python3 dev/deploy_dev.py       # separate "skimore_dev" copy on a mounted config share
+```
+
+Test fixtures are excerpts of public pages, kept for testing the readers.

@@ -1,4 +1,4 @@
-"""Skimore: lift, slope, map and opening-hour status from Skimore's public pages (DEV build)."""
+"""Skimore: lift, slope, map and opening-hour status from Skimore's public pages."""
 
 from __future__ import annotations
 
@@ -18,13 +18,13 @@ from .coordinator import SkimoreConfigEntry, SkimoreCoordinator
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.SENSOR]
-CARD_URL = f"/{DOMAIN}_static/skimore-card-dev.js"
-CARD_VERSION = "0.3.0-dev1"
+CARD_URL = f"/{DOMAIN}_static/skimore-card.js"
+CARD_VERSION = "0.4.0"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Serve the dashboard card and register its data command."""
-    card = Path(__file__).parent / "frontend" / "skimore-card-dev.js"
+    card = Path(__file__).parent / "frontend" / "skimore-card.js"
     await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(card), False)])
     add_extra_js_url(hass, f"{CARD_URL}?v={CARD_VERSION}")
     websocket_api.async_register_command(hass, ws_data)

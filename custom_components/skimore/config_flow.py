@@ -22,7 +22,7 @@ class SkimoreConfigFlow(ConfigFlow, domain=DOMAIN):
         errors = {}
         if user_input is not None:
             if user_input[CONF_DESTINATIONS]:
-                return self.async_create_entry(title="Skimore (DEV)", data=user_input)
+                return self.async_create_entry(title="Skimore", data=user_input)
             errors["base"] = "none_selected"
         return self.async_show_form(step_id="user", data_schema=_schema(list(DESTINATIONS)), errors=errors)
 

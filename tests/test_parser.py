@@ -2,7 +2,7 @@ import importlib.util
 import pathlib
 
 ROOT = pathlib.Path(__file__).parent
-spec = importlib.util.spec_from_file_location("parser_", ROOT.parent / "custom_components/skimore_dev/parser.py")
+spec = importlib.util.spec_from_file_location("parser_", ROOT.parent / "custom_components/skimore/parser.py")
 p = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(p)
 
@@ -46,7 +46,7 @@ def test_prices():
 def test_strandafjellet():
     import datetime, json
 
-    spec = importlib.util.spec_from_file_location("fnugg_", ROOT.parent / "custom_components/skimore_dev/fnugg.py")
+    spec = importlib.util.spec_from_file_location("fnugg_", ROOT.parent / "custom_components/skimore/fnugg.py")
     fnugg = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(fnugg)
     d = fnugg.parse_resort(json.loads(page("strandafjellet.json")), datetime.date(2026, 12, 25))
@@ -72,7 +72,7 @@ def test_holiday_hours_override_the_calendar():
 
 
 def _notices():
-    spec = importlib.util.spec_from_file_location("notices_", ROOT.parent / "custom_components/skimore_dev/notices.py")
+    spec = importlib.util.spec_from_file_location("notices_", ROOT.parent / "custom_components/skimore/notices.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

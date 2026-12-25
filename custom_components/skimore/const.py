@@ -1,8 +1,8 @@
-"""Constants for the Skimore integration (DEV build)."""
+"""Constants for the Skimore integration."""
 
 from datetime import timedelta
 
-DOMAIN = "skimore_dev"
+DOMAIN = "skimore"
 BASE_URL = "https://www.skimore.no"
 SHOP_URL = "https://portal.skimore.no/"
 CONF_DESTINATIONS = "destinations"

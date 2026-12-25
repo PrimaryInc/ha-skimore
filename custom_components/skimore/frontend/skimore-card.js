@@ -1,4 +1,4 @@
-// Skimore card (DEV). All text from skimore.no is escaped before it reaches the page.
+// Skimore card. All text from skimore.no is escaped before it reaches the page.
 const TEXT = {
   en: { check: "Check opening hours", published: "Published", holiday: (used, cal) => `Holiday hours ${used} from Skimore's holiday notice; their calendar says ${cal}`, destination: "Resort", open: "Open", closed: "Closed", lifts: "Lifts", slopes: "Slopes", map: "Piste map", nomap: "Skimore publishes no piste map for this destination.",
     buy: "Buy ski pass", buyNote: (shop) => `Opens ${shop}'s own shop`, hours: "Opening hours", weather: "Weather", messages: "Messages", cameras: "Webcams", live: "Live video",
@@ -66,11 +66,11 @@ dialog::backdrop { background:rgba(0,0,0,.8); }
 .view img.zoom { width:250%; cursor:zoom-out; }
 `;
 
-class SkimoreCardDev extends HTMLElement {
+class SkimoreCard extends HTMLElement {
   setConfig(config) {
     this._config = config || {};
-    this._slug = this._slug || localStorage.getItem("skimore-dev-destination") || this._config.default_destination;
-    this._lang = localStorage.getItem("skimore-dev-lang") || this._config.language;
+    this._slug = this._slug || localStorage.getItem("skimore-destination") || this._config.default_destination;
+    this._lang = localStorage.getItem("skimore-lang") || this._config.language;
     this._map = 0;
     this._closed = true;
     if (!this.shadowRoot) {
@@ -101,7 +101,7 @@ class SkimoreCardDev extends HTMLElement {
 
   async _load() {
     try {
-      this._data = await this._hass.callWS({ type: "skimore_dev/data" });
+      this._data = await this._hass.callWS({ type: "skimore/data" });
       this._error = null;
     } catch (err) {
       this._error = err.message || String(err);
@@ -118,7 +118,7 @@ class SkimoreCardDev extends HTMLElement {
     if (event.target.id !== "destination") return;
     this._slug = event.target.value;
     this._map = 0;
-    localStorage.setItem("skimore-dev-destination", this._slug);
+    localStorage.setItem("skimore-destination", this._slug);
     this._render();
   }
 
@@ -139,7 +139,7 @@ class SkimoreCardDev extends HTMLElement {
     if (act === "openmap") return this._open(d.maps[this._map].name, d.maps[this._map].image);
     if (act === "opencam") return this._open(d.cameras[value].name, `${d.cameras[value].image}?t=${Date.now()}`);
     if (act === "map") this._map = Number(value);
-    if (act === "lang") { this._lang = this._lang === "nb" ? "en" : "nb"; localStorage.setItem("skimore-dev-lang", this._lang); }
+    if (act === "lang") { this._lang = this._lang === "nb" ? "en" : "nb"; localStorage.setItem("skimore-lang", this._lang); }
     if (act === "closed") this._closed = !this._closed;
     this._last = null;
     this._render();
@@ -230,6 +230,7 @@ class SkimoreCardDev extends HTMLElement {
   }
 }
 
-if (!customElements.get("skimore-card-dev")) customElements.define("skimore-card-dev", SkimoreCardDev);
+const TAG = "skimore-card";
+if (!customElements.get(TAG)) customElements.define(TAG, SkimoreCard);
 window.customCards = window.customCards || [];
-window.customCards.push({ type: "skimore-card-dev", name: "Skimore (DEV)", description: "Lifts, slopes, maps and hours for Skimore" });
+window.customCards.push({ type: TAG, name: "Skimore", description: "Lifts, slopes, maps and hours for Skimore" });
