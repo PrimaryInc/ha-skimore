@@ -186,6 +186,19 @@ def parse_prices(page: str) -> dict[str, Any]:
             )
         if rows:
             tables.append({"name": table.get("aria-label") or "", "columns": head[1:], "rows": rows})
+    # Rental lists (climbing gear, sleds) have their own markup.
+    for table in soup.select(".af-pr__et"):
+        head = [_text(c) for c in table.select(".af-pr__et-rad--head > span")]
+        rows = [
+            {
+                "name": _text(row.select_one(".af-pr__navn b")),
+                "info": _text(row.select_one(".af-pr__navn small")),
+                "prices": [_text(c) for c in row.select("[data-label]")],
+            }
+            for row in table.select(".af-pr__et-rad:not(.af-pr__et-rad--head)")
+        ]
+        if rows and head:
+            tables.append({"name": head[0].rstrip(":"), "columns": head[1:], "rows": rows})
     return {"single": single, "tables": tables}
 
 
@@ -267,6 +280,18 @@ def parse_holiday(page: str) -> dict[str, str]:
                 continue
             hours.setdefault(when.isoformat(), f"{int(h1):02}.{m1}–{int(h2):02}.{m2}")
     return hours
+
+
+def close_when_closed(data: dict[str, Any]) -> dict[str, Any]:
+    """A closed resort has nothing open, whatever its lift and slope lists still say."""
+    if data.get("open") is not False:
+        return data
+    result = dict(data)
+    result["listed_open"] = {k: data[f"{k[:-1]}_count"]["open"] for k in ("lifts", "slopes")}
+    for kind in ("lift", "slope"):
+        result[f"{kind}s"] = [{**item, "open": False} for item in data[f"{kind}s"]]
+        result[f"{kind}_count"] = {**data[f"{kind}_count"], "open": 0}
+    return result
 
 
 def apply_holiday(data: dict[str, Any], holiday: dict[str, str], now: datetime) -> dict[str, Any]:

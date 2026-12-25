@@ -19,6 +19,12 @@ DESTINATIONS = {
     "kirkerudbakken": "Kirkerudbakken",
     "sno": "SNØ",
     "strandafjellet": "Strandafjellet",
+    "hut-letohallen": "HUT Letohallen",
+    "hut-tonsberg": "HUT Tønsberg",
+    "hut-moss": "HUT Moss",
+    "hut-skien": "HUT Skien",
+    "hoyt-lavt-vestfold": "Høyt & Lavt Vestfold",
+    "kjelkeutleie": "Kjelkeutleie",
 }
 
 # Strandafjellet is a Skimore partner, not a Skimore destination: its data comes from
@@ -29,3 +35,13 @@ STRANDA_STREAMS = [
     {"name": "Bunnstasjon og nedfart Furset", "url": "https://camstreamer.com/embed/8DOdW2j91AeaNZIdfJixyGODNoVFTMjhgsMTq1zr"},
     {"name": "Bunnstasjon Roalden", "url": "https://camstreamer.com/embed/adiqxlEdvF30UuKPsh0gUyphxrshWkdLWzTV4lEz"},
 ]
+
+# Everything not listed here is a ski resort.
+KINDS = {
+    "hut-letohallen": "climbing",
+    "hut-tonsberg": "climbing",
+    "hut-moss": "climbing",
+    "hut-skien": "climbing",
+    "hoyt-lavt-vestfold": "climbing",
+    "kjelkeutleie": "sled",
+}

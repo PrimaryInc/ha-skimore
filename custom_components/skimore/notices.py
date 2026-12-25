@@ -14,16 +14,22 @@ _MONTH = "|".join(MONTHS)
 
 _ABOUT_HOURS = re.compile(r"åpningstid|\båpent\b|stenger|stengt|kveldsåpent|ekstraåpent|utsatt|avlys", re.I)
 _CLOSURE = re.compile(r"\bstenger\b|\bholder stengt\b|\ber stengt\b|\bavlys|\butsatt\b", re.I)
-_LIFTS = re.compile(r"heis|bakke|anlegg|løype|snøsone|destinasjon|\bvi\b[^.!?]{0,20}\båpent\b|\båpent\b[^.!?]{0,20}\bvi\b", re.I)
+_LIFTS = re.compile(r"heis|bakke|anlegg|løype|snøsone|klatre|hallen|parken|kjelke|destinasjon|\bvi\b[^.!?]{0,20}\båpent\b|\båpent\b[^.!?]{0,20}\bvi\b", re.I)
 _OTHER = re.compile(r"lavvo|kjøkken|varmestue|julebord|butikk|utleie|kafe|kafé|restaurant", re.I)
 _RANGE = re.compile(r"(?<![\d.])([01]?\d|2[0-4])(?:[.:]([0-5]\d))?\s*(?:[–-]|til)\s*([01]?\d|2[0-4])(?:[.:]([0-5]\d))?(?![\d.]*\d|\.\s*(?:" + _MONTH + r"))")
 _AT = re.compile(r"\b(?:stenger|åpner)\b[^.!?]{0,60}?\bkl\.?\s*([01]?\d|2[0-3])(?:[.:]([0-5]\d))?", re.I)
 _DATE_NAMED = re.compile(r"(?<!\d)([0-3]?\d)\.\s*(" + _MONTH + r")(?:\s+(20\d\d))?", re.I)
+_KIND_WORDS = {"climbing": re.compile(r"klatre|\bHUT\b|Høyt (?:&|og) Lavt|Høyt Under Taket", re.I), "sled": re.compile(r"kjelke|akebakke|akebrett", re.I)}
 _SIDE_EVENT = re.compile(r"lavvo|afterski|konsert|servering|restaurant|julebord", re.I)
 _WEEKDAYS = ("mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag", "søndag")
 _WEEKDAY_DATE = re.compile(r"\b(" + "|".join(_WEEKDAYS) + r")\s+([0-3]?\d)\.\s*(" + _MONTH + r")", re.I)
 _WEEK = re.compile(r"\buk[ea]\s+([1-9]|[1-4]\d|5[0-2])\b", re.I)
 _DATE_NUMERIC = re.compile(r"(?<![\d.])([0-3]?\d)[./]([01]?\d)[./](?:20)?(\d\d)(?!\d)")
+
+
+def about_kind(text: str, kind: str) -> bool:
+    """Whether a notice is about this kind of place (climbing or sledding)."""
+    return bool(_KIND_WORDS[kind].search(text))
 
 
 def published_date(text: str, today: date) -> date | None:
@@ -90,7 +96,7 @@ def may_differ(title: str, text: str, published: date, season: dict[str, str], t
     # Only for older notices: in a fresh one a wrong weekday is a typo, not another year.
     if (today - published).days > 30 and _other_season(body, published):
         return False
-    if not _ABOUT_HOURS.search(body) or (_OTHER.search(body) and not re.search(r"heis|bakke|skianlegg|løype", body, re.I)):
+    if not _ABOUT_HOURS.search(body) or (_OTHER.search(body) and not re.search(r"heis|bakke|skianlegg|løype|klatre|kjelke", body, re.I)):
         return False
     named = _named_dates(body, published)
     upcoming = {d for d in named if d >= today}

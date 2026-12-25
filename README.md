@@ -1,11 +1,12 @@
 # Skimore
 
-**Opening hours, lifts, slopes and piste maps for Skimore's ski resorts in Home Assistant.**
+**Opening hours, lifts, slopes and piste maps for Skimore's destinations in Home Assistant.**
 
 A Home Assistant integration with its own card, reading [skimore.no](https://www.skimore.no) and, for
 Strandafjellet, [Fnugg](https://fnugg.no). Unofficial and not affiliated with Skimore.
 
 - 🎿 Eight Skimore resorts and the partner resort Strandafjellet
+- 🧗 The HUT climbing halls, Høyt & Lavt Vestfold and the sled rental
 - 🚡 Which lifts and slopes are open
 - 🗺️ Piste maps, webcams and live video in a popup
 - 🕒 Opening hours, with holiday hours from each resort's own notices

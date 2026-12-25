@@ -22,6 +22,7 @@ from .const import (
     BASE_URL,
     CONF_DESTINATIONS,
     DESTINATIONS,
+    KINDS,
     DOMAIN,
     FNUGG_URL,
     SCAN_INTERVAL,
@@ -130,13 +131,14 @@ class SkimoreCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise SkimoreError("strandafjellet: the Fnugg record was not recognised")
         await self._async_check_changes("strandafjellet", fnugg.parse_season(record, today))
         return {
-            **live,
+            **parser.close_when_closed(live),
             "slug": "strandafjellet",
             "buy_url": STRANDA_SHOP_URL,
             "live_url": None,
             "streams": STRANDA_STREAMS,
             "shop_name": "Strandafjellet",
             "source": "fnugg.no",
+            "kind": "ski",
             "notices": [],
         }
 
@@ -152,11 +154,21 @@ class SkimoreCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         ] + [
             {**m, "published": notices.published_date(m["time"], today), "max_age": 30} for m in live["messages"]
         ]
+        kind = KINDS.get(slug, "ski")
+        holiday = slow["holiday"]
+        if kind != "ski":
+            # Ski articles are shared across the news pages: their hours say nothing about this place.
+            holiday = {}
+            candidates = [c for c in candidates if notices.about_kind(f"{c['title']} {c['text']}", kind)]
+            if not live["open"]:
+                # A closed climbing park still lists every course as open.
+                live = {**live, "slopes": [], "slope_count": {"open": 0, "total": 0}}
         # A dated holiday list replaces the calendar, so compare notices with the corrected hours.
-        season = {**slow["season"], **slow["holiday"]}
+        season = {**slow["season"], **holiday}
         public = {k: slow[k] for k in ("calendar", "prices")}
         return {
-            **parser.apply_holiday({**live, **public}, slow["holiday"], dt_util.now()),
+            **parser.close_when_closed(parser.apply_holiday({**live, **public}, holiday, dt_util.now())),
+            "kind": kind,
             "notices": notices.select(candidates, season, today),
             "streams": [],
             "shop_name": "Skimore",

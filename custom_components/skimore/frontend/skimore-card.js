@@ -1,10 +1,10 @@
 // Skimore card. All text from skimore.no is escaped before it reaches the page.
 const TEXT = {
-  en: { check: "Check opening hours", published: "Published", holiday: (used, cal) => `Holiday hours ${used} from Skimore's holiday notice; their calendar says ${cal}`, destination: "Resort", open: "Open", closed: "Closed", lifts: "Lifts", slopes: "Slopes", map: "Piste map", nomap: "Skimore publishes no piste map for this destination.",
+  en: { listed: (lifts, slopes) => `The resort is closed. The source still lists ${lifts} lifts and ${slopes} slopes as open.`, otherPrices: "Prices", ski: "Ski resorts", climbing: "Climbing", sled: "Sled rental", courses: "Courses", buyTicket: "Buy ticket", sledNote: "The rental's own page says it follows Skimore Oslo's hours, weather and conditions permitting.", check: "Check opening hours", published: "Published", holiday: (used, cal) => `Holiday hours ${used} from Skimore's holiday notice; their calendar says ${cal}`, destination: "Resort", open: "Open", closed: "Closed", lifts: "Lifts", slopes: "Slopes", map: "Piste map", nomap: "Skimore publishes no piste map for this destination.",
     buy: "Buy ski pass", buyNote: (shop) => `Opens ${shop}'s own shop`, hours: "Opening hours", weather: "Weather", messages: "Messages", cameras: "Webcams", live: "Live video",
     prices: "Ski pass prices", directions: "Directions", today: "Today", stale: "Could not update; showing the last data", showAll: "Show closed", updated: "Updated",
     close: "Close", green: "Very easy", blue: "Easy", red: "Medium", black: "Difficult", none: "Nothing listed." },
-  nb: { check: "Sjekk åpningstidene", published: "Publisert", holiday: (used, cal) => `Juletid ${used} fra Skimores feriemelding; kalenderen viser ${cal}`, destination: "Anlegg", open: "Åpent", closed: "Stengt", lifts: "Heiser", slopes: "Løyper", map: "Løypekart", nomap: "Skimore har ikke publisert løypekart for denne destinasjonen.",
+  nb: { listed: (lifts, slopes) => `Anlegget er stengt. Kilden viser fortsatt ${lifts} heiser og ${slopes} løyper som åpne.`, otherPrices: "Priser", ski: "Skianlegg", climbing: "Klatring", sled: "Kjelkeutleie", courses: "Løyper", buyTicket: "Kjøp billett", sledNote: "Utleiens egen side sier at den følger Skimore Oslos åpningstider, så lenge vær- og føreforhold tillater det.", check: "Sjekk åpningstidene", published: "Publisert", holiday: (used, cal) => `Juletid ${used} fra Skimores feriemelding; kalenderen viser ${cal}`, destination: "Anlegg", open: "Åpent", closed: "Stengt", lifts: "Heiser", slopes: "Løyper", map: "Løypekart", nomap: "Skimore har ikke publisert løypekart for denne destinasjonen.",
     buy: "Kjøp heiskort", buyNote: (shop) => `Åpner ${shop} sin egen butikk`, hours: "Åpningstider", weather: "Vær", messages: "Meldinger", cameras: "Webkamera", live: "Direktevideo",
     prices: "Priser heiskort", directions: "Veibeskrivelse", today: "I dag", stale: "Kunne ikke oppdatere; viser forrige data", showAll: "Vis stengte", updated: "Oppdatert",
     close: "Lukk", green: "Meget lett", blue: "Lett", red: "Middels", black: "Krevende", none: "Ingenting oppført." },
@@ -59,6 +59,9 @@ dialog::backdrop { background:rgba(0,0,0,.8); }
 .bar { display:flex; justify-content:space-between; gap:8px; padding:8px 12px; }
 .bar button { background:#333; color:#fff; border:0; border-radius:8px; padding:6px 12px; }
 .note { padding:8px 20px; line-height:1.5; white-space:pre-line; }
+.langs { display:inline-flex; margin-left:auto; border:1px solid var(--divider-color); border-radius:999px; padding:3px; }
+.langs button { border:0; background:none; color:var(--secondary-text-color); font:inherit; font-weight:600; padding:6px 14px; border-radius:999px; cursor:pointer; }
+.langs button.on { background:var(--primary-color); color:var(--text-primary-color, #fff); }
 .view { overflow:auto; height:calc(100% - 52px); }
 .view iframe { width:100%; height:100%; border:0; display:block; }
 .live { background:none; border:0; padding:0; color:var(--primary-color); text-decoration:underline; }
@@ -139,7 +142,7 @@ class SkimoreCard extends HTMLElement {
     if (act === "openmap") return this._open(d.maps[this._map].name, d.maps[this._map].image);
     if (act === "opencam") return this._open(d.cameras[value].name, `${d.cameras[value].image}?t=${Date.now()}`);
     if (act === "map") this._map = Number(value);
-    if (act === "lang") { this._lang = this._lang === "nb" ? "en" : "nb"; localStorage.setItem("skimore-lang", this._lang); }
+    if (act === "lang") { this._lang = value; localStorage.setItem("skimore-lang", this._lang); }
     if (act === "closed") this._closed = !this._closed;
     this._last = null;
     this._render();
@@ -162,7 +165,7 @@ class SkimoreCard extends HTMLElement {
   }
 
   _items(items, t) {
-    const shown = items.filter((i) => this._closed || i.open);
+    const shown = items.filter((i) => this._closed || this._current().open === false || i.open);
     if (!shown.length) return `<p class="sub">${esc(t.none)}</p>`;
     return `<ul>${shown.map((i) => `<li class="${i.open ? "" : "off"}">
       ${i.level ? `<span class="lvl ${esc(i.level)}" title="${esc(t[i.level])}"></span>` : ""}
@@ -175,7 +178,11 @@ class SkimoreCard extends HTMLElement {
     const d = this._current();
     const t = TEXT[this._lang] || TEXT.en;
     if (!d) { body.textContent = this._error || "Skimore…"; return; }
-    const options = this._data.destinations.map((x) => `<option value="${esc(x.slug)}" ${x.slug === d.slug ? "selected" : ""}>${esc(x.name)}${x.slug === "strandafjellet" ? " (partner)" : ""} — ${esc(x.open ? t.open : t.closed)}</option>`).join("");
+    const ski = (d.kind || "ski") === "ski";
+    const options = ["ski", "climbing", "sled"].map((kind) => {
+      const items = this._data.destinations.filter((x) => (x.kind || "ski") === kind);
+      return items.length ? `<optgroup label="${esc(t[kind])}">${items.map((x) => `<option value="${esc(x.slug)}" ${x.slug === d.slug ? "selected" : ""}>${esc(x.name)}${x.slug === "strandafjellet" ? " (partner)" : ""} — ${esc(x.open ? t.open : t.closed)}</option>`).join("")}</optgroup>` : "";
+    }).join("");
     const map = d.maps[this._map] || d.maps[0];
     const directions = d.lat && d.lng ? link(`https://www.google.com/maps/dir/?api=1&destination=${Number(d.lat)},${Number(d.lng)}`, t.directions) : "";
     const day = (v) => (this._lang === "en" ? DAYS_EN[v] || v : v);
@@ -183,7 +190,7 @@ class SkimoreCard extends HTMLElement {
     const tables = d.prices?.tables || [];
 
     const html = `
-      <div class="chips"><select id="destination" aria-label="${esc(t.destination)}">${options}</select><button class="chip lang" data-act="lang">${this._lang === "nb" ? "EN" : "NO"}</button></div>
+      <div class="chips"><select id="destination" aria-label="${esc(t.destination)}">${options}</select><div class="langs" role="group" aria-label="Language">${[["en", "EN"], ["nb", "NO"]].map(([code, label]) => `<button class="${(this._lang === "nb" ? "nb" : "en") === code ? "on" : ""}" aria-pressed="${(this._lang === "nb" ? "nb" : "en") === code}" data-act="lang" data-value="${code}">${label}</button>`).join("")}</div></div>
       <div class="head">
         <div>
           <h2>${esc(d.name)}</h2>
@@ -193,12 +200,13 @@ class SkimoreCard extends HTMLElement {
           <div class="sub">${directions}${d.live_url ? ` · <button class="live" data-act="openlive">${esc(t.live)}</button>` : ""}${(d.streams || []).map((x, i) => ` · <button class="live" data-act="openstream" data-value="${i}">${esc(t.live)}: ${esc(x.name)}</button>`).join("")}</div>
           ${d.stale || this._error ? `<div class="warn">${esc(t.stale)}</div>` : ""}
         </div>
-        <div class="buybox">${link(d.buy_url || this._data.shop_url, t.buy, "buy")}<small>${esc(t.buyNote(d.shop_name || "Skimore"))}</small></div>
+        <div class="buybox">${link(d.buy_url || this._data.shop_url, ski ? t.buy : t.buyTicket, "buy")}<small>${esc(t.buyNote(d.shop_name || "Skimore"))}</small></div>
       </div>
       <div class="cols">
         <div>
-          <h3>${esc(t.map)}</h3>
-          ${map ? `${d.maps.length > 1 ? `<div class="chips" style="margin-bottom:8px">${d.maps.map((m, i) => `<button class="chip ${m === map ? "on" : ""}" data-act="map" data-value="${i}">${esc(m.name)}</button>`).join("")}</div>` : ""}
+          ${d.kind === "sled" ? `<p class="sub">${esc(t.sledNote)}</p>` : ""}
+          ${ski ? `<h3>${esc(t.map)}</h3>` : ""}
+          ${!ski ? "" : map ? `${d.maps.length > 1 ? `<div class="chips" style="margin-bottom:8px">${d.maps.map((m, i) => `<button class="chip ${m === map ? "on" : ""}" data-act="map" data-value="${i}">${esc(m.name)}</button>`).join("")}</div>` : ""}
             <img class="map" data-act="openmap" src="${esc(map.image)}" alt="${esc(map.name)}">` : `<p class="sub">${esc(t.nomap)}</p>`}
           <h3>${esc(t.hours)}</h3>
           <div class="days">${(d.calendar || []).map((c) => `<div class="day"><b>${esc(day(c.day))}</b><br><small>${esc(c.date)}</small><br>${c.times.map((x) => `${x.type ? `<small>${esc(x.type)}</small> ` : ""}${esc(day(x.time))}`).join("<br>")}</div>`).join("")}</div>
@@ -206,14 +214,15 @@ class SkimoreCard extends HTMLElement {
           ${d.cameras.length ? `<h3>${esc(t.cameras)}</h3><div class="cams">${d.cameras.map((c, i) => `<button class="cam" data-act="opencam" data-value="${i}"><img loading="lazy" src="${esc(c.image)}" alt="">${esc(c.name)}</button>`).join("")}</div>` : ""}
         </div>
         <div>
-          <button class="chip ${this._closed ? "on" : ""}" data-act="closed">${esc(t.showAll)}</button>
-          <h3>${esc(t.lifts)} ${d.lift_count.open}/${d.lift_count.total}</h3>
-          ${d.lifts.length ? this._items(d.lifts, t) : ""}
-          <h3>${esc(t.slopes)} ${d.slope_count.open}/${d.slope_count.total}</h3>
-          ${this._items(d.slopes, t)}
+          ${d.open !== false && (ski || d.slopes.length) ? `<button class="chip ${this._closed ? "on" : ""}" data-act="closed">${esc(t.showAll)}</button>` : ""}
+          ${ski && (d.listed_open?.lifts || d.listed_open?.slopes) ? `<p class="sub">${esc(t.listed(d.listed_open.lifts, d.listed_open.slopes))}</p>` : ""}
+          ${ski ? `<h3>${esc(t.lifts)} ${d.lift_count.open}/${d.lift_count.total}</h3>
+          ${d.lifts.length ? this._items(d.lifts, t) : ""}` : ""}
+          ${ski || d.slopes.length ? `<h3>${esc(ski ? t.slopes : t.courses)} ${d.slope_count.open}/${d.slope_count.total}</h3>
+          ${this._items(d.slopes, t)}` : ""}
           <h3>${esc(t.messages)}</h3>
           ${d.messages.length ? d.messages.map((m, i) => `<details data-key="m${i}"><summary><b>${esc(m.title)}</b><br><small>${esc(m.time)}</small></summary><p>${esc(m.text)}</p></details>`).join("") : `<p class="sub">${esc(t.none)}</p>`}
-          ${single.length || tables.length ? `<h3>${esc(t.prices)}</h3>
+          ${single.length || tables.length ? `<h3>${esc(ski ? t.prices : t.otherPrices)}</h3>
             <ul>${single.map((p) => `<li><span class="name">${esc(p.name)} <small>${esc(p.info)}</small></span><b>${esc(p.price)}</b></li>`).join("")}</ul>
             ${tables.map((tb, i) => `<details data-key="p${i}"><summary>${esc(tb.name)}</summary><div class="scroll"><table><tr><th></th>${tb.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr>
               ${tb.rows.map((r) => `<tr><td>${esc(r.name)} <small>${esc(r.info)}</small></td>${r.prices.map((p) => `<td>${esc(p)}</td>`).join("")}</tr>`).join("")}</table></div></details>`).join("")}` : ""}

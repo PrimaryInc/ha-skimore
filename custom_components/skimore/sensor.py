@@ -12,7 +12,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import BASE_URL, DESTINATIONS, DOMAIN
+from .const import BASE_URL, DESTINATIONS, DOMAIN, KINDS
 from .coordinator import SkimoreConfigEntry, SkimoreCoordinator
 
 
@@ -77,7 +77,11 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     async_add_entities(
-        SkimoreEntity(coordinator, slug, description) for slug in coordinator.slugs for description in SENSORS
+        SkimoreEntity(coordinator, slug, description)
+        for slug in coordinator.slugs
+        for description in SENSORS
+        # Climbing and sled rental have no lifts or slopes.
+        if slug not in KINDS or description.key not in ("lifts", "slopes")
     )
 
 
@@ -92,7 +96,7 @@ class SkimoreEntity(CoordinatorEntity[SkimoreCoordinator], SensorEntity):
         self._slug = slug
         self._attr_unique_id = f"{DOMAIN}_{slug}_{description.key}"
         # Explicit ids, so dashboards can rely on them.
-        self.entity_id = f"sensor.{DOMAIN}_{slug}_{description.key}"
+        self.entity_id = f"sensor.{DOMAIN}_{slug.replace('-', '_')}_{description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, slug)},
             name=DESTINATIONS[slug],

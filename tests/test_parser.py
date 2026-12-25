@@ -138,3 +138,23 @@ def test_everyday_wording_in_resort_messages():
     args = ("Juleferie", text, datetime.date(2026, 12, 19))
     assert n.may_differ(*args, {"2027-01-03": "10.00–16.00"}, today)
     assert not n.may_differ(*args, {"2027-01-03": "09.00–17.00"}, today)
+
+
+def test_rental_price_list_and_kind_words():
+    page = """<div class="af-pr__et"><div class="af-pr__et-rad af-pr__et-rad--head"><span>Kjelkeutleie</span><span>Medlem</span><span>Ikke-medlem</span></div>
+    <div class="af-pr__et-rad"><span class="af-pr__navn"><b>Voksen</b></span><span data-label="Medlem">Gratis</span><span data-label="Ikke-medlem">150,-</span></div></div>"""
+    assert p.parse_prices(page)["tables"] == [
+        {"name": "Kjelkeutleie", "columns": ["Medlem", "Ikke-medlem"], "rows": [{"name": "Voksen", "info": "", "prices": ["Gratis", "150,-"]}]}
+    ]
+    n = _notices()
+    assert n.about_kind("HUT Moss stenger tidlig", "climbing")
+    assert not n.about_kind("Vi holder åpent i bakken", "climbing")
+
+
+def test_closed_resort_has_nothing_open():
+    data = {"open": False, "lifts": [{"name": "A", "open": True}], "slopes": [{"name": "1", "open": False}],
+            "lift_count": {"open": 1, "total": 1}, "slope_count": {"open": 0, "total": 1}}
+    result = p.close_when_closed(data)
+    assert result["lifts"] == [{"name": "A", "open": False}] and result["lift_count"] == {"open": 0, "total": 1}
+    assert result["listed_open"] == {"lifts": 1, "slopes": 0}
+    assert p.close_when_closed({**data, "open": True})["lift_count"]["open"] == 1
